@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ $title }}</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&display=swap');
+        @page {
+            size: A4;
+            margin: 0;
+        }
+        * { 
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box; 
+        }
+        body {
+            font-family: 'Noto Sans Bengali', DejaVu Sans, Arial, Helvetica, sans-serif;
+            margin: 0;
+            padding: 0;
+            color: #1f2933;
+            font-size: 14px;
+            background: #fff;
+        }
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            padding: 20px;
+        }
+        .action-btn {
+            background: #4a4a4a;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .action-btn:hover {
+            background: #6a6a6a;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        .action-btn:active {
+            transform: translateY(0);
+        }
+        .action-btn.print-btn {
+            background: #2c5aa0;
+        }
+        .action-btn.print-btn:hover {
+            background: #3a6bb8;
+        }
+        .action-btn.pdf-btn {
+            background: #c0392b;
+        }
+        .action-btn.pdf-btn:hover {
+            background: #e74c3c;
+        }
+        .page-container {
+            width: 8.27in;
+            min-height: 11.69in;
+            position: relative;
+            margin: 0 auto;
+            padding: 1.3in 0.7in 1.1in 0.7in;
+            page-break-inside: avoid;
+            background-size: 8.27in 11.69in !important;
+            background-position: top left !important;
+            background-repeat: no-repeat !important;
+        }
+        .content-wrapper {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+        }
+        .notebook-content {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            min-height: 400px;
+        }
+        .notebook-text-area {
+            position: relative;
+            z-index: 10;
+            padding: 20px;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #000;
+            text-align: left;
+        }
+        .notebook-text-area p {
+            margin-bottom: 10px;
+        }
+        .no-print {
+            display: block;
+        }
+        @media print {
+            .action-buttons,
+            .no-print {
+                display: none !important;
+            }
+            body {
+                margin: 0;
+                padding: 0;
+                background: #fff;
+            }
+            .page-container {
+                margin: 0;
+                padding: 1.3in 0.7in 1.1in 0.7in;
+                page-break-after: avoid;
+                page-break-inside: avoid;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            @page {
+                size: A4;
+                margin: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="action-buttons no-print">
+        <button class="action-btn print-btn" onclick="printNotebook()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                <path d="M6 14h12v8H6z"></path>
+            </svg>
+            Print
+        </button>
+        <button class="action-btn pdf-btn" onclick="downloadPDF(event)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Download PDF
+        </button>
+    </div>
+
+    <div id="notebookPreview" class="page-container" @if(isset($backgroundImageBase64) && $backgroundImageBase64) style="background-image: url('{{ $backgroundImageBase64 }}'); background-size: 8.27in 11.69in; background-position: top left; background-repeat: no-repeat;" @endif>
+        <div class="content-wrapper">
+            <div class="notebook-content">
+                <div class="notebook-text-area">
+                    {!! $content !!}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Include html2pdf library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <script>
+        // Wait for html2pdf library to load
+        let pdfLibraryReady = false;
+        
+        function checkPDFLibrary() {
+            if (typeof html2pdf !== 'undefined') {
+                pdfLibraryReady = true;
+                console.log('PDF library loaded successfully');
+            } else {
+                setTimeout(checkPDFLibrary, 100);
+            }
+        }
+        
+        // Start checking when page loads
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', checkPDFLibrary);
+        } else {
+            checkPDFLibrary();
+        }
+
+        function printNotebook() {
+            window.print();
+        }
+
+        // Function to preload images
+        function preloadImages(callback) {
+            const images = document.querySelectorAll('#notebookPreview img, #notebookPreview');
+            let loaded = 0;
+            const total = images.length;
+            
+            if (total === 0) {
+                callback();
+                return;
+            }
+            
+            images.forEach((img) => {
+                if (img.tagName === 'IMG') {
+                    if (img.complete) {
+                        loaded++;
+                        if (loaded === total) callback();
+                    } else {
+                        img.onload = () => {
+                            loaded++;
+                            if (loaded === total) callback();
+                        };
+                        img.onerror = () => {
+                            loaded++;
+                            if (loaded === total) callback();
+                        };
+                    }
+                } else {
+                    // For background images, check computed style
+                    const bgImage = window.getComputedStyle(img).backgroundImage;
+                    if (bgImage && bgImage !== 'none') {
+                        // Create a test image to preload
+                        const testImg = new Image();
+                        const match = bgImage.match(/url\(['"]?(.+?)['"]?\)/);
+                        if (match && match[1]) {
+                            testImg.src = match[1];
+                            if (testImg.complete) {
+                                loaded++;
+                                if (loaded === total) callback();
+                            } else {
+                                testImg.onload = () => {
+                                    loaded++;
+                                    if (loaded === total) callback();
+                                };
+                                testImg.onerror = () => {
+                                    loaded++;
+                                    if (loaded === total) callback();
+                                };
+                            }
+                        } else {
+                            loaded++;
+                            if (loaded === total) callback();
+                        }
+                    } else {
+                        loaded++;
+                        if (loaded === total) callback();
+                    }
+                }
+            });
+        }
+
+        function downloadPDF(event) {
+            // Check if html2pdf is loaded
+            if (typeof html2pdf === 'undefined' || !pdfLibraryReady) {
+                alert('PDF library is still loading. Please wait a moment and try again.');
+                return;
+            }
+
+            const element = document.getElementById('notebookPreview');
+            if (!element) {
+                alert('Error: Could not find notebook content.');
+                return;
+            }
+
+            // Show loading state
+            let pdfBtn;
+            if (event && event.target) {
+                pdfBtn = event.target.closest('.pdf-btn');
+            } else {
+                pdfBtn = document.querySelector('.pdf-btn');
+            }
+            
+            const originalText = pdfBtn ? pdfBtn.innerHTML : '';
+            if (pdfBtn) {
+                pdfBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg> Generating...';
+                pdfBtn.disabled = true;
+            }
+
+            // Preload images before generating PDF
+            preloadImages(() => {
+                const opt = {
+                    margin: [0, 0, 0, 0],
+                    filename: '{{ $title }}-{{ date("YmdHis") }}.pdf',
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { 
+                        scale: 2,
+                        useCORS: true,
+                        logging: false,
+                        backgroundColor: null,
+                        allowTaint: true,
+                        letterRendering: true,
+                        onclone: function(clonedDoc) {
+                            // Ensure all styles are preserved in cloned document
+                            const clonedElement = clonedDoc.getElementById('notebookPreview');
+                            if (clonedElement) {
+                                clonedElement.style.width = '8.27in';
+                                clonedElement.style.minHeight = '11.69in';
+                                clonedElement.style.height = 'auto';
+                                clonedElement.style.padding = '1.3in 0.7in 1.1in 0.7in';
+                                // Ensure background image is preserved
+                                const originalElement = document.getElementById('notebookPreview');
+                                if (originalElement && originalElement.style.backgroundImage) {
+                                    clonedElement.style.backgroundImage = originalElement.style.backgroundImage;
+                                    clonedElement.style.backgroundSize = '8.27in 11.69in';
+                                    clonedElement.style.backgroundPosition = 'top left';
+                                    clonedElement.style.backgroundRepeat = 'no-repeat';
+                                }
+                            }
+                        }
+                    },
+                    jsPDF: { 
+                        unit: 'in', 
+                        format: 'a4', 
+                        orientation: 'portrait',
+                        compress: true
+                    },
+                    pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+                };
+
+                html2pdf().set(opt).from(element).save().then(() => {
+                    // Restore button
+                    if (pdfBtn) {
+                        pdfBtn.innerHTML = originalText;
+                        pdfBtn.disabled = false;
+                    }
+                }).catch((error) => {
+                    console.error('PDF generation error:', error);
+                    alert('Error generating PDF. Please check console for details.');
+                    if (pdfBtn) {
+                        pdfBtn.innerHTML = originalText;
+                        pdfBtn.disabled = false;
+                    }
+                });
+            });
+        }
+    </script>
+</body>
+</html>
+

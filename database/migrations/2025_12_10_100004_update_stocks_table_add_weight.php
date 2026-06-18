@@ -1,0 +1,30 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::table('stocks', function (Blueprint $table) {
+            // Add weight field for quantity calculation
+            $table->decimal('weight', 10, 3)->nullable()->after('quantity')->comment('Weight in kg');
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::table('stocks', function (Blueprint $table) {
+            $table->dropColumn('weight');
+        });
+    }
+};
+
